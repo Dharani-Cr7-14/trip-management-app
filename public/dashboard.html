@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard</title>
+</head>
+<body>
+<h1>Dashboard</h1>
+<a href="posts.html">View Posts</a><br>
+<button id="logoutBtn">Logout</button>
+
+<script>
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('token');
+  window.location.href = 'login.html';
+});
+</script>
+</body>
+</html>

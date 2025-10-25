@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Available Trips</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #a8edea, #fed6e3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 900px;
+      background: #fff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    h2 {
+      text-align: center;
+      color: #444;
+    }
+
+    .trip {
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 15px;
+      margin: 15px 0;
+      background-color: #fafafa;
+    }
+
+    .trip button {
+      background-color: #00a884;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 5px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .trip button:hover {
+      background-color: #007d63;
+    }
+
+    #enrollForm {
+      display: none;
+      margin-top: 25px;
+      background: #f7f7f7;
+      padding: 20px;
+      border-radius: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    button[type="submit"] {
+      background-color: #0078d4;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button[type="submit"]:hover {
+      background-color: #005ea6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🌍 Available Trips</h2>
+    <div id="tripList"></div>
+
+    <form id="enrollForm">
+      <h3>📝 Enroll for Trip</h3>
+      <input type="text" id="name" placeholder="Full Name" required>
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="date" id="date" required>
+      <select id="preference" required>
+        <option value="">Select your preference</option>
+        <option value="Adventure">Adventure</option>
+        <option value="Relaxation">Relaxation</option>
+        <option value="Cultural">Cultural</option>
+        <option value="Nature">Nature</option>
+      </select>
+      <button type="submit">Confirm Enrollment</button>
+    </form>
+  </div>
+
+  <script>
+    let selectedTripId = null;
+
+    async function loadTrips() {
+      const res = await fetch("/api/trips");
+      const trips = await res.json();
+      const list = document.getElementById("tripList");
+      list.innerHTML = "";
+
+      trips.forEach(t => {
+        const div = document.createElement("div");
+        div.className = "trip";
+        div.innerHTML = `
+          <h3>${t.title}</h3>
+          <p>${t.description}</p>
+          <p><strong>Location:</strong> ${t.location}</p>
+          <p><strong>Duration:</strong> ${t.duration} days</p>
+          <p>⭐ ${t.rating ? t.rating.toFixed(1) : "No rating yet"}</p>
+          <button onclick="openEnroll('${t._id}')">Enroll</button>
+          <button onclick="rate('${t._id}')">Rate</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function openEnroll(tripId) {
+      selectedTripId = tripId;
+      document.getElementById("enrollForm").style.display = "block";
+    }
+
+    document.getElementById("enrollForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const userId = localStorage.getItem("userId");
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const date = document.getElementById("date").value;
+      const preference = document.getElementById("preference").value;
+
+      const res = await fetch("/api/trips/enroll", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, tripId: selectedTripId, name, email, date, preference }),
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      document.getElementById("enrollForm").reset();
+      document.getElementById("enrollForm").style.display = "none";
+    });
+
+    async function rate(tripId) {
+      const rating = prompt("Rate this trip (1–5):");
+      const res = await fetch("/api/trips/rate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tripId, rating: Number(rating) }),
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadTrips();
+    }
+
+    loadTrips();
+  </script>
+</body>
+</html>
